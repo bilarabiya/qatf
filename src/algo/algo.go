@@ -306,7 +306,7 @@ func normalizeRune(r rune) rune {
 	// Every key of the map folds to ASCII, so a rune the bitmap rejects cannot
 	// be in it. TestNormalizedKeysAreFlagged verifies that.
 	if !util.MayFoldToAscii(r) {
-		return r
+		return arabicLetter(r)
 	}
 
 	n := normalized[r]
@@ -387,6 +387,8 @@ func runeFuzzyIndex(input *util.Chars, pattern []rune, caseSensitive bool) (int,
 		last = pattern[pidx]
 		if last < utf8.RuneSelf {
 			idx = indexAsciiRune(runes, caseSensitive, byte(last), idx)
+		} else if isArabicTarget(last) {
+			idx = indexArabicRune(runes, last, idx)
 		} else {
 			idx = indexRune(runes, last, idx)
 		}
@@ -407,6 +409,8 @@ func runeFuzzyIndex(input *util.Chars, pattern []rune, caseSensitive bool) (int,
 		var end int
 		if last < utf8.RuneSelf {
 			end = lastIndexAsciiRune(runes, caseSensitive, byte(last), lastIdx+1)
+		} else if isArabicTarget(last) {
+			end = lastIndexArabicRune(runes, last, lastIdx+1)
 		} else {
 			end = lastIndexRune(runes, last, lastIdx+1)
 		}
@@ -1135,7 +1139,7 @@ func exactMatchNaive(caseSensitive bool, normalize bool, forward bool, boundaryC
 	}
 
 	// For simplicity, only look at the bonus at the first character position
-	pidx := 0
+	pidx, span, bestSpan := 0, 0, 0
 	bestPos, bonus, bbonus, bestBonus := -1, int16(0), int16(0), int16(-1)
 	for index := 0; index < lenRunes; index++ {
 		index_ := indexAt(index, lenRunes, forward)
@@ -1178,29 +1182,32 @@ func exactMatchNaive(caseSensitive bool, normalize bool, forward bool, boundaryC
 		}
 		if ok {
 			pidx++
+			span++
 			if pidx == lenPattern {
 				if bonus > bestBonus {
-					bestPos, bestBonus = index, bonus
+					bestPos, bestBonus, bestSpan = index, bonus, span
 				}
 				if bonus >= bonusBoundary {
 					break
 				}
-				index -= pidx - 1
-				pidx, bonus = 0, 0
+				index -= span - 1
+				pidx, span, bonus = 0, 0, 0
 			}
+		} else if normalize && pidx > 0 && isArabicMark(char) {
+			span++
 		} else {
-			index -= pidx
-			pidx, bonus = 0, 0
+			index -= span
+			pidx, span, bonus = 0, 0, 0
 		}
 	}
 	if bestPos >= 0 {
 		var sidx, eidx int
 		if forward {
-			sidx = bestPos - lenPattern + 1
+			sidx = bestPos - bestSpan + 1
 			eidx = bestPos + 1
 		} else {
 			sidx = lenRunes - (bestPos + 1)
-			eidx = lenRunes - (bestPos - lenPattern + 1)
+			eidx = lenRunes - (bestPos - bestSpan + 1)
 		}
 		var score int
 		if boundaryCheck {
@@ -1239,8 +1246,16 @@ func PrefixMatch(caseSensitive bool, normalize bool, forward bool, text *util.Ch
 		return Result{-1, -1, 0}, nil
 	}
 
-	for index, r := range pattern {
-		char := text.Get(trimmedLen + index)
+	index, lenRunes := trimmedLen, text.Length()
+	for _, r := range pattern {
+		if normalize {
+			index = skipArabicMarks(text, index, lenRunes, 1)
+		}
+		if index == lenRunes {
+			return Result{-1, -1, 0}, nil
+		}
+		char := text.Get(index)
+		index++
 		if !caseSensitive {
 			char = unicode.ToLower(char)
 		}
@@ -1251,9 +1266,8 @@ func PrefixMatch(caseSensitive bool, normalize bool, forward bool, text *util.Ch
 			return Result{-1, -1, 0}, nil
 		}
 	}
-	lenPattern := len(pattern)
-	score, _ := calculateScore(caseSensitive, normalize, text, pattern, trimmedLen, trimmedLen+lenPattern, false)
-	return Result{trimmedLen, trimmedLen + lenPattern, score}, nil
+	score, _ := calculateScore(caseSensitive, normalize, text, pattern, trimmedLen, index, false)
+	return Result{trimmedLen, index, score}, nil
 }
 
 // SuffixMatch performs suffix-match
@@ -1271,8 +1285,17 @@ func SuffixMatch(caseSensitive bool, normalize bool, forward bool, text *util.Ch
 		return Result{-1, -1, 0}, nil
 	}
 
-	for index, r := range pattern {
-		char := text.Get(index + diff)
+	index := trimmedLen - 1
+	for pidx := len(pattern) - 1; pidx >= 0; pidx-- {
+		if normalize {
+			index = skipArabicMarks(text, index, -1, -1)
+		}
+		if index < 0 {
+			return Result{-1, -1, 0}, nil
+		}
+		r := pattern[pidx]
+		char := text.Get(index)
+		index--
 		if !caseSensitive {
 			char = unicode.ToLower(char)
 		}
@@ -1283,8 +1306,7 @@ func SuffixMatch(caseSensitive bool, normalize bool, forward bool, text *util.Ch
 			return Result{-1, -1, 0}, nil
 		}
 	}
-	lenPattern := len(pattern)
-	sidx := trimmedLen - lenPattern
+	sidx := index + 1
 	eidx := trimmedLen
 	score, _ := calculateScore(caseSensitive, normalize, text, pattern, sidx, eidx, false)
 	return Result{sidx, eidx, score}, nil
@@ -1309,14 +1331,21 @@ func EqualMatch(caseSensitive bool, normalize bool, forward bool, text *util.Cha
 		trimmedEndLen = text.TrailingWhitespaces()
 	}
 
-	if text.Length()-trimmedLen-trimmedEndLen != lenPattern {
+	textLen := text.Length() - trimmedLen - trimmedEndLen
+	if textLen != lenPattern && (!normalize || textLen < lenPattern || text.IsBytes()) {
 		return Result{-1, -1, 0}, nil
 	}
 	match := true
 	if normalize {
-		runes := text.ToRunes()
-		for idx, pchar := range pattern {
-			char := runes[trimmedLen+idx]
+		index, end := trimmedLen, trimmedLen+textLen
+		for _, pchar := range pattern {
+			index = skipArabicMarks(text, index, end, 1)
+			if index == end {
+				match = false
+				break
+			}
+			char := text.Get(index)
+			index++
 			if !caseSensitive {
 				char = unicode.To(unicode.LowerCase, char)
 			}
@@ -1325,6 +1354,7 @@ func EqualMatch(caseSensitive bool, normalize bool, forward bool, text *util.Cha
 				break
 			}
 		}
+		match = match && skipArabicMarks(text, index, end, 1) == end
 	} else {
 		runes := text.ToRunes()
 		runesStr := string(runes[trimmedLen : len(runes)-trimmedEndLen])
@@ -1334,7 +1364,7 @@ func EqualMatch(caseSensitive bool, normalize bool, forward bool, text *util.Cha
 		match = runesStr == string(pattern)
 	}
 	if match {
-		return Result{trimmedLen, trimmedLen + lenPattern, (scoreMatch+int(bonusBoundaryWhite))*lenPattern +
+		return Result{trimmedLen, trimmedLen + textLen, (scoreMatch+int(bonusBoundaryWhite))*lenPattern +
 			(bonusFirstCharMultiplier-1)*int(bonusBoundaryWhite)}, nil
 	}
 	return Result{-1, -1, 0}, nil

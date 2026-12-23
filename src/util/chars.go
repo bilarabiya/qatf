@@ -50,6 +50,8 @@ var foldableRanges = [...][2]rune{
 	{0x00C0, 0x01B6}, // Latin-1 Supplement, Latin Extended-A and -B
 	{0x01CD, 0x02AE}, // rest of Latin Extended-B and IPA Extensions
 	{0x0363, 0x036F}, // combining Latin small letters
+	{0x0660, 0x0669},
+	{0x06F0, 0x06F9},
 	{0x1D00, 0x1D22}, // Phonetic Extensions, small capitals
 	{0x1D62, 0x1D65}, // subscript letters
 	{0x1E00, 0x1EF9}, // Latin Extended Additional

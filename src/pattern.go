@@ -129,6 +129,7 @@ func BuildPattern(cache *ChunkCache, patternCache map[string]*Pattern, fuzzy boo
 		var normalizeAlt bool
 		if normalize {
 			asString, normalizeAlt = toNFC(asString)
+			asString = foldArabic(asString)
 		}
 		lowerString := strings.ToLower(asString)
 		normalize = normalize &&
@@ -195,6 +196,15 @@ func nfdAlt(str string) []rune {
 	return nil
 }
 
+func foldArabic(str string) string {
+	folded := algo.FoldArabic(str)
+	lower := strings.ToLower(folded)
+	if lower != string(algo.NormalizeRunes([]rune(lower))) {
+		return str
+	}
+	return folded
+}
+
 func parseTerms(fuzzy bool, caseMode Case, normalize bool, str string) []termSet {
 	// Match both NFC and NFD forms. The query is converted to NFC so that its
 	// substrings in the result cache also match both forms.
@@ -210,6 +220,9 @@ func parseTerms(fuzzy bool, caseMode Case, normalize bool, str string) []termSet
 	afterBar := false
 	for _, token := range tokens {
 		typ, inv, text := termFuzzy, false, strings.ReplaceAll(token, "\t", " ")
+		if normalize {
+			text = foldArabic(text)
+		}
 		lowerText := strings.ToLower(text)
 		caseSensitive := caseMode == CaseRespect ||
 			caseMode == CaseSmart && text != lowerText

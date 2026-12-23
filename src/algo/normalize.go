@@ -569,6 +569,26 @@ var normalized = map[rune]rune{
 	0xFF5C: '|', // Fullwidth vertical bar
 	0xFF5D: '}', // Fullwidth right brace
 	0xFF5E: '~', // Fullwidth tilde
+	0x0660: '0',
+	0x0661: '1',
+	0x0662: '2',
+	0x0663: '3',
+	0x0664: '4',
+	0x0665: '5',
+	0x0666: '6',
+	0x0667: '7',
+	0x0668: '8',
+	0x0669: '9',
+	0x06F0: '0',
+	0x06F1: '1',
+	0x06F2: '2',
+	0x06F3: '3',
+	0x06F4: '4',
+	0x06F5: '5',
+	0x06F6: '6',
+	0x06F7: '7',
+	0x06F8: '8',
+	0x06F9: '9',
 	0xFF61: '.', // Halfwidth ideographic full stop
 }
 
@@ -583,6 +603,8 @@ func NormalizeRunes(runes []rune) []rune {
 		n := normalized[r]
 		if n > 0 {
 			ret[idx] = normalized[r]
+		} else {
+			ret[idx] = arabicLetter(r)
 		}
 	}
 	return ret

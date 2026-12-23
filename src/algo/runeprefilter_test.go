@@ -59,7 +59,7 @@ func TestMayFoldToAsciiExcludesMajorScripts(t *testing.T) {
 		lo, hi rune
 	}{
 		{"Cyrillic", 0x0400, 0x04FF}, {"Greek", 0x0370, 0x03FF}, {"Hebrew", 0x0590, 0x05FF},
-		{"Arabic", 0x0600, 0x06FF}, {"Thai", 0x0E00, 0x0E7F}, {"Devanagari", 0x0900, 0x097F},
+		{"Arabic", 0x0600, 0x065F}, {"Arabic letters", 0x066A, 0x06EF}, {"Arabic after the digits", 0x06FA, 0x06FF}, {"Thai", 0x0E00, 0x0E7F}, {"Devanagari", 0x0900, 0x097F},
 		{"CJK", 0x4E00, 0x9FFF}, {"Hangul", 0xAC00, 0xD7A3}, {"kana", 0x3040, 0x30FF},
 		{"box drawing", 0x2500, 0x257F}, {"emoji", 0x1F300, 0x1FAFF},
 		// These sit between the Latin blocks and were included in an earlier,
@@ -243,7 +243,7 @@ func TestNormalizeRuneUnchangedByGuard(t *testing.T) {
 		if r >= 0xD800 && r <= 0xDFFF {
 			continue
 		}
-		exp := r
+		exp := arabicLetter(r)
 		if r >= 0x00C0 && r <= 0xFF61 {
 			if n := normalized[r]; n > 0 {
 				exp = n
