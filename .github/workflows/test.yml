@@ -1,0 +1,17 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./src ./src/algo ./src/util
+      - run: go test ./src/...
+      - run: go build
+      - name: The letters are the ones from yusr
+        run: curl -fsSL https://raw.githubusercontent.com/bilarabiya/yusr/master/letters/arabic_letters.go | cmp - src/algo/arabic_letters.go
+      - name: The cases are the ones from the reference
+        run: curl -fsSL https://raw.githubusercontent.com/bilarabiya/arabic-reference/main/search/cases.jsonl | cmp - src/algo/testdata/arabic.jsonl

@@ -17,6 +17,7 @@ const (
 const (
 	flagInBytes uint8 = 1 << iota
 	flagMayFold
+	flagArabicShapes
 )
 
 type Chars struct {
@@ -88,6 +89,10 @@ func MayFoldToAscii(r rune) bool {
 	return foldableBits[i>>3]&(1<<(i&7)) != 0
 }
 
+func IsArabicShape(r rune) bool {
+	return r >= 0xFB50 && r <= 0xFEFC && (r < 0xFE00 || r >= 0xFE70)
+}
+
 func checkAscii(bytes []byte) (bool, int) {
 	i := 0
 	for ; i <= len(bytes)-8; i += 8 {
@@ -139,7 +144,7 @@ func ToChars(bytes []byte) Chars {
 	for i := range bytesUntil {
 		runes[i] = rune(bytes[i])
 	}
-	mayFold := false
+	mayFold, shapes := false, false
 	for i := bytesUntil; i < len(bytes); {
 		// utf8.DecodeRune has an ASCII path of its own, but it is too complex
 		// to inline, so a mostly-ASCII line pays one call per byte for it.
@@ -152,28 +157,30 @@ func ToChars(bytes []byte) Chars {
 		r, sz := utf8.DecodeRune(bytes[i:])
 		i += sz
 		mayFold = mayFold || MayFoldToAscii(r)
+		shapes = shapes || IsArabicShape(r)
 		runes = append(runes, r)
 	}
-	return runesToChars(runes, mayFold)
+	return runesToChars(runes, mayFold, shapes)
 }
 
 // RunesToChars adopts the caller's slice rather than copying it, so the caller
 // must not keep mutating it. See Runes for why.
 func RunesToChars(runes []rune) Chars {
-	mayFold := false
+	mayFold, shapes := false, false
 	for _, r := range runes {
-		if MayFoldToAscii(r) {
-			mayFold = true
-			break
-		}
+		mayFold = mayFold || MayFoldToAscii(r)
+		shapes = shapes || IsArabicShape(r)
 	}
-	return runesToChars(runes, mayFold)
+	return runesToChars(runes, mayFold, shapes)
 }
 
-func runesToChars(runes []rune, mayFold bool) Chars {
+func runesToChars(runes []rune, mayFold bool, shapes bool) Chars {
 	var flags uint8
 	if mayFold {
 		flags = flagMayFold
+	}
+	if shapes {
+		flags |= flagArabicShapes
 	}
 	return Chars{slice: *(*[]byte)(unsafe.Pointer(&runes)), flags: flags}
 }
@@ -188,6 +195,10 @@ func (chars *Chars) IsBytes() bool {
 // lets the prefilter scan the rune array directly.
 func (chars *Chars) MayFoldToAscii() bool {
 	return chars.flags&flagMayFold != 0
+}
+
+func (chars *Chars) HasArabicShapes() bool {
+	return chars.flags&flagArabicShapes != 0
 }
 
 // Runes returns the underlying rune slice, or nil if the text is kept as

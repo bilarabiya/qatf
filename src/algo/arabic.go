@@ -3,20 +3,24 @@ package algo
 import "github.com/junegunn/fzf/src/util"
 
 const (
-	arabicLo = 0x0622
-	arabicHi = 0x06D5
+	arabicLo   = 0x0600
+	arabicHi   = 0x08FF
+	arabicMark = 1
 )
 
-var arabicLetters = func() (table [arabicHi - arabicLo + 1]uint16) {
-	for to, from := range map[rune]string{
-		'ا': "آأإٱٲٳٵ",
-		'و': "ؤ",
-		'ي': "ئىیېے",
-		'ه': "ةھۀہە",
-		'ك': "کڪ",
-	} {
-		for _, r := range from {
-			table[r-arabicLo] = uint16(to)
+var arabicLetters, arabicTargets = func() (table [arabicHi - arabicLo + 1]uint16, targets [arabicHi - arabicLo + 1]bool) {
+	for from, to := range arabicPlain {
+		if from < arabicLo || from > arabicHi {
+			continue
+		}
+		if to == "" {
+			table[from-arabicLo] = arabicMark
+			continue
+		}
+		letter := []rune(to)[0]
+		table[from-arabicLo] = uint16(letter)
+		if letter >= arabicLo {
+			targets[letter-arabicLo] = true
 		}
 	}
 	return
@@ -24,7 +28,7 @@ var arabicLetters = func() (table [arabicHi - arabicLo + 1]uint16) {
 
 func arabicLetter(r rune) rune {
 	if i := uint32(r - arabicLo); i <= arabicHi-arabicLo {
-		if to := arabicLetters[i]; to > 0 {
+		if to := arabicLetters[i]; to > arabicMark {
 			return rune(to)
 		}
 	}
@@ -32,19 +36,36 @@ func arabicLetter(r rune) rune {
 }
 
 func isArabicTarget(r rune) bool {
-	return r == 'ا' || r == 'و' || r == 'ي' || r == 'ه' || r == 'ك'
+	i := uint32(r - arabicLo)
+	return i <= arabicHi-arabicLo && arabicTargets[i]
 }
 
 func isArabicMark(r rune) bool {
-	if r < 0x0610 || r > 0x200D {
-		return false
+	if i := uint32(r - arabicLo); i <= arabicHi-arabicLo {
+		return arabicLetters[i] == arabicMark
 	}
-	return r <= 0x061A || r == 0x0621 || r == 0x0640 ||
-		r >= 0x064B && r <= 0x065F || r == 0x0670 ||
-		r >= 0x06D6 && r <= 0x06DC || r >= 0x06DF && r <= 0x06E8 ||
-		r >= 0x06EA && r <= 0x06ED || r >= 0x0897 && r <= 0x089F ||
-		r >= 0x08CA && r <= 0x08E1 || r >= 0x08E3 && r <= 0x08FF ||
-		r == 0x200C || r == 0x200D
+	return r >= 0x200B && (r <= 0x200F || r >= 0x202A && r <= 0x202E || r >= 0x2060 && r <= 0x2069 || r == 0xFEFF)
+}
+
+func OpenArabicShapes(text *util.Chars) (*util.Chars, []int32) {
+	runes := text.Runes()
+	opened := make([]rune, 0, len(runes)+8)
+	from := make([]int32, 0, len(runes)+8)
+	for i, r := range runes {
+		if util.IsArabicShape(r) {
+			if to, found := arabicShapes[r]; found {
+				for _, letter := range to {
+					opened = append(opened, letter)
+					from = append(from, int32(i))
+				}
+				continue
+			}
+		}
+		opened = append(opened, r)
+		from = append(from, int32(i))
+	}
+	chars := util.RunesToChars(opened)
+	return &chars, from
 }
 
 func FoldArabic(text string) string {
@@ -55,6 +76,13 @@ func FoldArabic(text string) string {
 		if isArabicMark(r) {
 			changed = true
 			continue
+		}
+		if util.IsArabicShape(r) {
+			if to, found := arabicShapes[r]; found {
+				folded = append(folded, []rune(to)...)
+				changed = true
+				continue
+			}
 		}
 		to := arabicLetter(r)
 		if r >= 0x0660 && r <= 0x0669 || r >= 0x06F0 && r <= 0x06F9 {

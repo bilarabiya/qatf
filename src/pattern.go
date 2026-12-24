@@ -3,6 +3,7 @@ package fzf
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/junegunn/fzf/src/algo"
@@ -205,6 +206,36 @@ func foldArabic(str string) string {
 	return folded
 }
 
+func matchText(pfun algo.Algo, caseSensitive bool, normalize bool, forward bool, text *util.Chars, pattern []rune, withPos bool, slab *util.Slab) (algo.Result, *[]int) {
+	if !normalize || !text.HasArabicShapes() {
+		return pfun(caseSensitive, normalize, forward, text, pattern, withPos, slab)
+	}
+	opened, from := algo.OpenArabicShapes(text)
+	res, pos := pfun(caseSensitive, normalize, forward, opened, pattern, withPos, slab)
+	if res.Start >= 0 {
+		res.Start, res.End = closeArabicShapes(from, res.Start, res.End, pos)
+	}
+	return res, pos
+}
+
+func closeArabicShapes(from []int32, start int, end int, pos *[]int) (int, int) {
+	if pos != nil {
+		for i, at := range *pos {
+			(*pos)[i] = int(from[at])
+		}
+		*pos = slices.Compact(*pos)
+	}
+	if start == end {
+		if start == len(from) {
+			start = int(from[start-1]) + 1
+		} else {
+			start = int(from[start])
+		}
+		return start, start
+	}
+	return int(from[start]), int(from[end-1]) + 1
+}
+
 func parseTerms(fuzzy bool, caseMode Case, normalize bool, str string) []termSet {
 	// Match both NFC and NFD forms. The query is converted to NFC so that its
 	// substrings in the result cache also match both forms.
@@ -397,7 +428,7 @@ func (p *Pattern) matchChunk(chunk *Chunk, cachedBitmap *ChunkBitmap, slab *util
 			if hasCachedBitmap && cachedBitmap[idx/64]&(uint64(1)<<(idx%64)) == 0 {
 				continue
 			}
-			res, _ := p.directAlgo(t.caseSensitive, t.normalize, p.forward,
+			res, _ := matchText(p.directAlgo, t.caseSensitive, t.normalize, p.forward,
 				&chunk.items[idx].text, t.text, p.withPos, slab)
 			if res.Start >= 0 {
 				bitmap[idx/64] |= uint64(1) << (idx % 64)
@@ -548,7 +579,7 @@ func (p *Pattern) transformInput(item *Item) []Token {
 
 func (p *Pattern) iter(pfun algo.Algo, tokens []Token, caseSensitive bool, normalize bool, forward bool, pattern []rune, withPos bool, slab *util.Slab) (Offset, int, *[]int) {
 	for _, part := range tokens {
-		if res, pos := pfun(caseSensitive, normalize, forward, part.text, pattern, withPos, slab); res.Start >= 0 {
+		if res, pos := matchText(pfun, caseSensitive, normalize, forward, part.text, pattern, withPos, slab); res.Start >= 0 {
 			sidx := int32(res.Start) + part.prefixLength
 			eidx := int32(res.End) + part.prefixLength
 			if pos != nil {

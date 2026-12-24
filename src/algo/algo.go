@@ -970,7 +970,7 @@ func calculateScore(caseSensitive bool, normalize bool, text *util.Chars, patter
 	if sidx > 0 {
 		prevClass = charClassOf(text.Get(sidx - 1))
 	}
-	for idx := sidx; idx < eidx; idx++ {
+	for idx := sidx; idx < eidx && pidx < len(pattern); idx++ {
 		char := text.Get(idx)
 		class := charClassOf(char)
 		if !caseSensitive {

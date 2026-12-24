@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-version=0.76.0-2
+version=0.76.0-3
 export CGO_ENABLED=0 GOFLAGS="-trimpath -buildvcs=false" GOAMD64=v1 GOTOOLCHAIN=local SOURCE_DATE_EPOCH=1767225600
 apk add -q --no-progress tar
 cd /src
