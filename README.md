@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/header-dark.png">
-  <img alt="المنتقي" width="420" src="images/header-light.png">
+  <img alt="قطف" width="420" src="images/header-light.png">
 </picture>
 
 ### نسخة من fzf تجد العربية كيفما كتبت
@@ -11,11 +11,11 @@
 
 <div dir="rtl">
 
-اكتب `احمد 2004` فتجد «تقرير أَحْمَد ٢٠٠٤». وهي نسخة معدلة من [fzf](https://github.com/junegunn/fzf)، المنتقي السريع للطرفية من Junegunn Choi. وكل ما تعرفه من المفاتيح والخيارات باق كما هو.
+اكتب `احمد 2004` فتجد «تقرير أَحْمَد ٢٠٠٤». قطف (`qatf`) نسخة معدلة من [fzf](https://github.com/junegunn/fzf)، المنتقي السريع للطرفية من Junegunn Choi. وكل ما تعرفه من المفاتيح والخيارات باق كما هو.
 
 </div>
 
-<p align="center"><img alt="fzf لا تجد احمد 2004، ثم تجده هذه النسخة" src="images/demo.gif"></p>
+<p align="center"><img alt="fzf لا تجد احمد 2004، ثم يجده قطف" src="images/demo.gif"></p>
 
 <div dir="rtl">
 
@@ -30,7 +30,7 @@
 
 ## التثبيت
 
-أسهل طريق هو [ضبط](https://github.com/bilarabiya/dabt). يضيفها باسم `fzf-arabic` بجانب fzf التي عندك:
+أسهل طريق هو [ضبط](https://github.com/bilarabiya/dabt). يضيف الأمر `qatf` بجانب fzf التي عندك:
 
 </div>
 
@@ -40,16 +40,16 @@ dabt add fzf
 
 <div dir="rtl">
 
-النسخة الجاهزة في [صفحة الإصدارات](https://github.com/bilarabiya/fzf-arabic/releases)، لأجهزة إنتل و AMD ذات 64 بت، وتعمل على أي توزيعة لينكس. ويبنيها الملف `release/build.sh`.
+النسخة الجاهزة في [صفحة الإصدارات](https://github.com/bilarabiya/qatf/releases)، لأجهزة إنتل و AMD ذات 64 بت، وتعمل على أي توزيعة لينكس. ويبنيها الملف `release/build.sh`.
 
 ولبنائها بنفسك تحتاج إلى Go:
 
 </div>
 
 ```sh
-git clone https://github.com/bilarabiya/fzf-arabic
-cd fzf-arabic
-go build -o fzf-arabic
+git clone https://github.com/bilarabiya/qatf
+cd qatf
+go build -o qatf
 ```
 
 <div dir="rtl">
@@ -59,7 +59,7 @@ go build -o fzf-arabic
 </div>
 
 ```sh
-ln -s ~/.local/bin/fzf-arabic ~/.local/bin/fzf
+ln -s ~/.local/bin/qatf ~/.local/bin/fzf
 ```
 
 <div dir="rtl">
