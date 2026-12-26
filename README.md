@@ -7,10 +7,12 @@
 
 ### نسخة من fzf تجد العربية كيفما كُتبت
 
+<p align="center" dir="rtl">
 <a href="https://github.com/bilarabiya/qatf/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/version-dark.svg"><img alt="الإصدار" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/version-light.svg"></picture></a>
 <a href="https://github.com/bilarabiya/qatf/actions/workflows/test.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/tests-dark.svg"><img alt="الاختبارات" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/tests-light.svg"></picture></a>
 <a href="https://github.com/bilarabiya/qatf/blob/arabic/LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/license-dark.svg"><img alt="الرخصة" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/license-light.svg"></picture></a>
 <a href="https://bilarabiya.github.io/projects/qatf/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/page-dark.svg"><img alt="الشرح في الموقع" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/qatf/page-light.svg"></picture></a>
+</p>
 
 </div>
 
